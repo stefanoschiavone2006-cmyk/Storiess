@@ -5,15 +5,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Trova il progetto
+        with: { fetch-depth: 0 }
+      - name: Scompatta lo zip più recente
         run: |
-          for z in *.zip; do [ -f "$z" ] && unzip -q -o "$z"; done || true
+          Z=$(git log --diff-filter=AM --name-only --format= -- '*.zip' | grep -m1 '\.zip$')
+          echo "Zip usato: $Z"
+          rm -rf StoriesRecorder
+          unzip -q -o "$Z"
           S=$(find . -name settings.gradle.kts | head -1)
-          [ -n "$S" ] || { echo "Progetto non trovato nel repository"; exit 1; }
+          [ -n "$S" ] || { echo "Progetto non trovato"; exit 1; }
           echo "PROJECT_DIR=$(dirname "$S")" >> "$GITHUB_ENV"
-      - name: Correggi il nome della funzione zoom
-        run: |
-          sed -i 's/fun setZoom(/fun zoomTo(/; s/\.setZoom(/.zoomTo(/' "$PROJECT_DIR"/app/src/main/java/com/example/storiesrecorder/*.kt
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - name: Accetta le licenze Android
